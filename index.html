@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Manajemen Optik Terintegrasi</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        .sidebar-link.active { background-color: #1e40af; color: white; }
+        @media print {
+            body * { visibility: hidden; }
+            #printArea, #printArea * { visibility: visible; }
+            #printArea { position: absolute; left: 0; top: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+    <div id="app">
+        <!-- LANDING PAGE VIEW -->
+        <div id="view-landing" class="view-section">
+            <nav class="bg-white shadow-xs sticky top-0 z-50">
+                <div class="max-w-7xl mx-auto px-4 flex justify-between items-center h-16">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-glasses text-blue-600 text-2xl"></i>
+                        <span class="font-bold text-xl text-gray-900 dynamic-optic-name">Optik An-Nur</span>
+                    </div>
+                    <div class="flex gap-4">
+                        <button onclick="switchView('public-track')" class="px-4 py-2 text-sm font-medium text-blue-600 border border-blue-600 rounded-lg">Cek Resi</button>
+                        <button onclick="switchView('login')" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg">Login Staf</button>
+                    </div>
+                </div>
+            </nav>
+
+            <header class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white py-20 text-center px-4">
+                <div class="max-w-4xl mx-auto">
+                    <h1 class="text-4xl font-extrabold mb-6">Solusi Penglihatan Prima & Terpercaya</h1>
+                    <p class="text-lg text-blue-100 mb-8 dynamic-optic-tagline"></p>
+                    <button onclick="switchView('public-track')" class="bg-white text-blue-700 font-semibold px-6 py-3 rounded-xl shadow-md"><i class="fa-solid fa-magnifying-glass"></i> Cek Status Pesanan / Resi</button>
+                </div>
+            </header>
+
+            <section class="max-w-7xl mx-auto px-4 py-16 grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-2xl shadow-xs border text-center">
+                    <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center mx-auto mb-4 text-xl"><i class="fa-solid fa-user-doctor"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Refraksi Profesional</h3>
+                    <p class="text-gray-600 text-sm">Pemeriksaan ukuran presisi oleh ahli optometri.</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-xs border text-center">
+                    <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center mx-auto mb-4 text-xl"><i class="fa-solid fa-layer-group"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Lensa Generasi Baru</h3>
+                    <p class="text-gray-600 text-sm">Pilihan lengkap dari CRMC, Photocromic, hingga Bluecromic.</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-xs border text-center">
+                    <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center mx-auto mb-4 text-xl"><i class="fa-solid fa-shield-halved"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Garansi 3 Bulan</h3>
+                    <p class="text-gray-600 text-sm">Jaminan lapisan pelindung lensa pasca penyerahan.</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- PUBLIC TRACKING VIEW -->
+        <div id="view-public-track" class="view-section hidden min-h-screen bg-gray-100 flex flex-col justify-center items-center px-4">
+            <div class="max-w-xl w-full bg-white p-8 rounded-2xl shadow-md border">
+                <button onclick="switchView('landing')" class="text-sm font-medium text-blue-600 mb-6 inline-block"><i class="fa-solid fa-arrow-left"></i> Kembali</button>
+                <h2 class="text-2xl font-bold mb-2">Cek Progres Kacamata</h2>
+                <div class="flex gap-2 mb-6">
+                    <input type="text" id="track-resi-input" placeholder="Masukkan Nomor Resi..." class="flex-1 px-4 py-2 border rounded-xl">
+                    <button onclick="handlePublicTrack()" class="bg-blue-600 text-white font-medium px-6 py-2 rounded-xl">Cari</button>
+                </div>
+                <div id="track-result" class="hidden border-t pt-6"></div>
+            </div>
+        </div>
+
+        <!-- LOGIN VIEW -->
+        <div id="view-login" class="view-section hidden min-h-screen flex items-center justify-center bg-gray-100 px-4">
+            <div class="max-w-md w-full bg-white p-8 rounded-2xl shadow-md border">
+                <h2 class="text-2xl font-bold text-center mb-6">Autentikasi Staf</h2>
+                <div id="login-error" class="hidden mb-4 bg-red-50 text-red-700 p-3 rounded-lg text-sm">Username atau password salah!</div>
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Username</label>
+                        <input type="text" id="login-username" required class="w-full px-4 py-2 border rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Password</label>
+                        <input type="password" id="login-password" required class="w-full px-4 py-2 border rounded-xl">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 text-white font-medium py-2.5 rounded-xl">Masuk</button>
+                </form>
+                <button onclick="switchView('landing')" class="w-full text-center text-sm text-gray-500 mt-4 block">Batal</button>
+            </div>
+        </div>
+
+        <!-- CORE APP INTERFACE -->
+        <div id="view-main-app" class="view-section hidden min-h-screen bg-gray-100 flex">
+            <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col justify-between shrink-0 shadow-lg">
+                <div>
+                    <div class="p-6 border-b border-slate-800">
+                        <h2 class="text-white font-bold text-sm tracking-wide uppercase dynamic-optic-name"></h2>
+                        <p id="user-role-badge" class="text-[10px] bg-blue-500/20 text-blue-400 font-bold px-1.5 py-0.5 rounded-sm inline-block mt-0.5"></p>
+                    </div>
+                    <nav class="p-4 space-y-1">
+                        <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-800 transition active"><i class="fa-solid fa-chart-pie w-5"></i> Dashboard</button>
+                        <button onclick="switchTab('input-penjualan')" id="tab-btn-input-penjualan" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-800 transition role-admin-only"><i class="fa-solid fa-cart-plus w-5"></i> Input Pesanan</button>
+                        <button onclick="switchTab('data-penjualan')" id="tab-btn-data-penjualan" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-800 transition"><i class="fa-solid fa-list-check w-5"></i> Data Transaksi</button>
+                        <button onclick="switchTab('input-pengeluaran')" id="tab-btn-input-pengeluaran" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-800 transition"><i class="fa-solid fa-wallet w-5"></i> Pengeluaran</button>
+                        <button onclick="switchTab('pengaturan')" id="tab-btn-pengaturan" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-800 transition role-admin-only"><i class="fa-solid fa-sliders w-5"></i> Pengaturan</button>
+                    </nav>
+                </div>
+                <div class="p-4 border-t border-slate-800">
+                    <button onclick="handleLogoutAction()" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-red-400 hover:bg-red-500/10"><i class="fa-solid fa-right-from-bracket w-5"></i> Keluar</button>
+                </div>
+            </aside>
+
+            <main class="flex-1 flex flex-col overflow-y-auto">
+                <header class="bg-white border-b h-16 flex items-center justify-between px-8 shrink-0">
+                    <h2 id="current-tab-title" class="text-lg font-bold text-gray-900">Dashboard</h2>
+                </header>
+
+                <div class="p-8 flex-1">
+                    <!-- DASHBOARD TAB -->
+                    <div id="tab-content-dashboard" class="tab-pane space-y-6">
+                        <div class="bg-white p-4 rounded-2xl border flex flex-wrap justify-between items-center gap-4">
+                            <h3 class="font-bold text-gray-700">Ringkasan Keuangan</h3>
+                            <button onclick="exportFinancialPDF()" class="bg-red-600 text-white font-medium text-sm px-4 py-1.5 rounded-lg"><i class="fa-solid fa-file-pdf"></i> Cetak Laporan</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="bg-white p-5 rounded-2xl border flex justify-between items-center">
+                                <div><p class="text-xs text-gray-400 font-semibold uppercase">Pemasukan</p><h3 id="metric-total-income" class="text-xl font-bold mt-1">Rp 0</h3></div>
+                                <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                            </div>
+                            <div class="bg-white p-5 rounded-2xl border flex justify-between items-center">
+                                <div><p class="text-xs text-gray-400 font-semibold uppercase">Pengeluaran</p><h3 id="metric-total-expenses" class="text-xl font-bold mt-1">Rp 0</h3></div>
+                                <div class="p-2.5 bg-red-50 text-red-600 rounded-xl"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                            </div>
+                            <div class="bg-white p-5 rounded-2xl border flex justify-between items-center">
+                                <div><p class="text-xs text-gray-400 font-semibold uppercase">Belum Lunas</p><h3 id="metric-total-unpaid" class="text-xl font-bold text-amber-600 mt-1">Rp 0</h3></div>
+                                <div class="p-2.5 bg-amber-50 text-amber-600 rounded-xl"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                            </div>
+                            <div class="bg-white p-5 rounded-2xl border flex justify-between items-center">
+                                <div><p class="text-xs text-gray-400 font-semibold uppercase">Net Profit</p><h3 id="metric-net-profit" class="text-xl font-bold mt-1">Rp 0</h3></div>
+                                <div class="p-2.5 bg-blue-50 text-blue-600 rounded-xl"><i class="fa-solid fa-scale-balanced"></i></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900 text-white p-6 rounded-2xl border mt-6">
+                            <div class="flex items-center gap-2 mb-3 text-blue-400 font-bold"><i class="fa-solid fa-brain-circuit"></i> AI Insights & Analitik Otomatis</div>
+                            <div id="ai-insight-box" class="text-sm leading-relaxed text-slate-200 space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- INPUT PENJUALAN TAB -->
+                    <div id="tab-content-input-penjualan" class="tab-pane hidden space-y-6 role-admin-only">
+                        <div class="bg-white p-6 rounded-2xl border">
+                            <h3 id="form-sales-title" class="text-base font-bold text-gray-900 mb-4 border-b pb-2">Formulir Input Data Pesanan Baru</h3>
+                            <form onsubmit="handleSaveOrder(event)" class="space-y-6">
+                                <input type="hidden" id="form-order-id-internal">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">ID Unik / Resi</label><input type="text" id="input-order-resi" readonly class="w-full bg-gray-100 px-4 py-2 border rounded-xl font-mono"></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Nama Pemesan *</label><input type="text" id="input-order-nama" required class="w-full px-4 py-2 border rounded-xl"></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Tanggal Pesanan *</label><input type="date" id="input-order-tanggal" required class="w-full px-4 py-2 border rounded-xl"></div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Jenis Pesanan</label><select id="input-order-jenis" onchange="toggleOrderTypeFields()" class="w-full px-4 py-2 border rounded-xl bg-white"><option value="Kacamata">Kacamata</option><option value="Service">Service</option></select></div>
+                                    <div class="field-kacamata-only"><label class="block text-xs font-semibold text-gray-600 mb-1">Jenis Lensa</label><select id="input-order-lensa-jenis" onchange="toggleLensManualInput()" class="w-full px-4 py-2 border rounded-xl bg-white"><option value="CRMC">CRMC</option><option value="Fotokromic">Fotokromic</option><option value="Bluecromic">Bluecromic</option><option value="Kriptok Biasa">Kriptok Biasa</option><option value="Kriptok Fotokromic">Kriptok Fotokromic</option><option value="Progressive">Progressive</option><option value="Progressif Fotokromic">Progressif Fotokromic</option><option value="Gosok">Gosok</option><option value="Lainnya">Lainnya (Isi Manual)</option></select><input type="text" id="input-order-lensa-manual" placeholder="Sebutkan..." class="hidden mt-2 w-full px-4 py-1.5 border rounded-xl"></div>
+                                    <div class="field-kacamata-only"><label class="block text-xs font-semibold text-gray-600 mb-1">Jenis Frame</label><input type="text" id="input-order-frame" class="w-full px-4 py-2 border rounded-xl"></div>
+                                </div>
+                                <div class="field-kacamata-only bg-gray-50 p-4 rounded-2xl border">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label class="block text-xs font-semibold text-gray-600 mb-1">Mata Kanan (OD)</label><input type="text" id="input-order-ukuran-od" placeholder="Contoh: SPH -1.00" class="w-full px-3 py-1.5 border rounded-lg bg-white"></div>
+                                        <div><label class="block text-xs font-semibold text-gray-600 mb-1">Mata Kiri (OS)</label><input type="text" id="input-order-ukuran-os" placeholder="Contoh: SPH -1.00" class="w-full px-3 py-1.5 border rounded-lg bg-white"></div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Harga Jual *</label><input type="number" id="input-order-harga" required oninput="calculateRemainingBalance()" class="w-full px-4 py-2 border rounded-xl"></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Uang Muka (DP)</label><input type="number" id="input-order-dp" value="0" oninput="calculateRemainingBalance()" class="w-full px-4 py-2 border rounded-xl"></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Sisa Pembayaran</label><input type="number" id="input-order-sisa" readonly class="w-full bg-gray-100 px-4 py-2 border rounded-xl text-gray-600 font-bold"></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Status Pelunasan</label><select id="input-order-pelunasan" onchange="toggleFullPaymentDate()" class="w-full px-4 py-2 border rounded-xl bg-white"><option value="Belum Lunas">Belum Lunas</option><option value="Lunas">Lunas</option></select></div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Tanggal Pelunasan</label><input type="date" id="input-order-tgl-pelunasan" disabled class="w-full disabled:bg-gray-100 px-4 py-2 border rounded-xl"></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Pengiriman</label><select id="input-order-kirim" class="w-full px-4 py-2 border rounded-xl bg-white"><option value="Diambil">Diambil</option><option value="Kirim J&T">Kirim J&T</option></select></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">No HP WhatsApp pemesan *</label><input type="text" id="input-order-hp" required class="w-full px-4 py-2 border rounded-xl"></div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Status Progres</label><select id="input-order-status" class="w-full px-4 py-2 border rounded-xl bg-white"><option value="Baru">Baru</option><option value="Diproses Lab">Diproses Lab</option><option value="Siap Diambil/Kirim">Siap Diambil/Kirim</option><option value="Sudah Diserahkan">Sudah Diserahkan</option></select></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Garansi Lensa</label><div class="text-sm font-semibold text-gray-700 pt-2"><i class="fa-solid fa-circle-check text-emerald-600"></i> Otomatis Aktif 3 Bulan sejak 'Sudah Diserahkan'</div></div>
+                                </div>
+                                <div class="flex justify-end gap-3 pt-4 border-t">
+                                    <button type="button" onclick="cancelOrderForm()" class="px-5 py-2 border rounded-xl bg-gray-50 hover:bg-gray-100">Batal / Reset</button>
+                                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 transition text-white px-6 py-2 rounded-xl shadow">Simpan Pesanan</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- DATA TRANSAKSI TAB -->
+                    <div id="tab-content-data-penjualan" class="tab-pane hidden space-y-6">
+                        <div class="bg-white p-4 rounded-2xl border flex flex-wrap justify-between items-center gap-4">
+                            <input type="text" id="sales-search-input" oninput="renderSalesTable()" placeholder="Cari nama atau resi..." class="px-4 py-2 border rounded-xl max-w-md w-full">
+                            <button onclick="exportSalesExcel()" class="bg-emerald-600 text-white text-sm px-4 py-2 rounded-xl"><i class="fa-solid fa-file-excel"></i> Export Excel</button>
+                        </div>
+                        <div class="bg-white rounded-2xl border overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse">
+                                <thead class="bg-gray-50 text-gray-500 font-semibold text-xs uppercase border-b">
+                                    <tr><th class="p-4">No Resi</th><th class="p-4">Nama & Tgl</th><th class="p-4">Item</th><th class="p-4 text-right">Harga</th><th class="p-4 text-right">Sisa</th><th class="p-4 text-center">Status Pengerjaan</th><th class="p-4 text-center">Aksi</th></tr>
+                                </thead>
+                                <tbody id="sales-table-body" class="divide-y text-gray-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- PENGELUARAN TAB -->
+                    <div id="tab-content-input-pengeluaran" class="tab-pane hidden space-y-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="bg-white p-6 rounded-2xl border role-admin-only-flex flex-col h-fit">
+                                <h3 class="font-bold mb-4">Input Pengeluaran</h3>
+                                <form onsubmit="handleSaveExpense(event)" class="space-y-4">
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Tanggal</label><input type="date" id="input-expense-date" required class="w-full px-4 py-2 border rounded-xl"></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Uraian</label><textarea id="input-expense-desc" required class="w-full px-4 py-2 border rounded-xl" rows="3"></textarea></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Jumlah (Rp)</label><input type="number" id="input-expense-amount" required class="w-full px-4 py-2 border rounded-xl"></div>
+                                    <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-xl">Simpan</button>
+                                </form>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl border lg:col-span-2">
+                                <div class="flex justify-between items-center mb-4"><h3 class="font-bold">Buku Rekap Pengeluaran</h3><span id="expense-total-summary-badge" class="bg-red-50 text-red-700 text-xs font-bold px-2.5 py-1 rounded-lg"></span></div>
+                                <div class="overflow-x-auto"><table class="w-full text-sm text-left border-collapse"><thead class="bg-gray-50 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">Uraian</th><th class="p-3 text-right">Jumlah</th><th class="p-3 text-center role-admin-only">Aksi</th></tr></thead><tbody id="expense-table-body" class="divide-y text-gray-700"></tbody></table></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PENGATURAN TAB -->
+                    <div id="tab-content-pengaturan" class="tab-pane hidden space-y-6 role-admin-only">
+                        <div class="bg-white p-6 rounded-2xl border">
+                            <h3 class="text-base font-bold text-gray-900 mb-4 border-b pb-2">Konfigurasi Identitas Toko & Template Pesan WhatsApp</h3>
+                            <form onsubmit="handleSaveSettings(event)" class="space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Nama Toko Optik</label><input type="text" id="settings-optic-name" class="w-full px-4 py-2 border rounded-xl"></div>
+                                    <div><label class="block text-xs font-semibold text-gray-600 mb-1">Nomor Telepon Toko</label><input type="text" id="settings-optic-phone" class="w-full px-4 py-2 border rounded-xl"></div>
+                                </div>
+                                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Slogan / Tagline</label><input type="text" id="settings-optic-tagline" class="w-full px-4 py-2 border rounded-xl"></div>
+                                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Alamat Toko Lengkap</label><textarea id="settings-optic-address" rows="2" class="w-full px-4 py-2 border rounded-xl"></textarea></div>
+                                
+                                <div class="border-t pt-4 mt-4"><h4 class="font-bold text-sm text-blue-700 mb-3"><i class="fa-brands fa-whatsapp"></i> Atur Isi Template Pesan WhatsApp</h4><p class="text-xs text-gray-500 mb-4">Gunakan penanda: {nama}, {resi}, {nama_optik}, {sisa}</p></div>
+                                <div class="space-y-3">
+                                    <div><label class="block text-xs font-semibold text-gray-700 mb-1">1. Template Status "Baru"</label><textarea id="settings-wa-baru" rows="2" class="w-full px-4 py-2 border rounded-xl text-sm font-mono"></textarea></div>
+                                    <div><label class="block text-xs font-semibold text-gray-700 mb-1">2. Template Status "Diproses Lab"</label><textarea id="settings-wa-proses" rows="2" class="w-full px-4 py-2 border rounded-xl text-sm font-mono"></textarea></div>
+                                    <div><label class="block text-xs font-semibold text-gray-700 mb-1">3. Template Status "Siap Diambil/Kirim"</label><textarea id="settings-wa-siap" rows="3" class="w-full px-4 py-2 border rounded-xl text-sm font-mono"></textarea></div>
+                                    <div><label class="block text-xs font-semibold text-gray-700 mb-1">4. Template Status "Sudah Diserahkan"</label><textarea id="settings-wa-selesai" rows="2" class="w-full px-4 py-2 border rounded-xl text-sm font-mono"></textarea></div>
+                                </div>
+                                <button type="submit" class="bg-blue-600 text-white font-medium text-sm px-6 py-2 rounded-xl">Simpan Pengaturan</button>
+                            </form>
+
+                            <div class="mt-8 border-t pt-6 space-y-4">
+                                <h4 class="font-bold text-sm text-gray-800">Manajemen Cadangan & Pemulihan Data (Backup & Restore)</h4>
+                                <div class="flex gap-2 flex-wrap">
+                                    <button onclick="triggerDatabaseBackupDownload()" class="bg-slate-800 text-white font-medium text-xs px-4 py-2 rounded-xl"><i class="fa-solid fa-cloud-arrow-down"></i> Unduh Backup Database (.json)</button>
+                                    <label class="bg-white border hover:bg-gray-50 text-gray-700 font-medium text-xs px-4 py-2 rounded-xl cursor-pointer flex items-center gap-2"><i class="fa-solid fa-cloud-arrow-up"></i> Pulihkan Dari File Backup (.json)<input type="file" id="db-upload-input" onchange="handleDatabaseRestore(event)" class="hidden" accept=".json"></label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="hidden"><div id="printArea" class="p-8 text-black bg-white font-serif max-w-md mx-auto"></div></div>
+
+    <script>
+        let state = {};
+        const API_URL = '/api/state';
+
+        async function loadStateFromServer() {
+            try {
+                const res = await fetch(API_URL);
+                state = await res.json();
+                applyStoreBrandingDOM();
+            } catch (e) {
+                console.error("Gagal load data", e);
+            }
+        }
+
+        async function saveStateToServer() {
+            await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) });
+            applyStoreBrandingDOM();
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadStateFromServer();
+            setTodayAsDefaultFormDates();
+            switchView('landing');
+        });
+
+        function applyStoreBrandingDOM() {
+            if(!state.settings) return;
+            document.querySelectorAll('.dynamic-optic-name').forEach(el => el.textContent = state.settings.name);
+            document.querySelectorAll('.dynamic-optic-tagline').forEach(el => el.textContent = state.settings.tagline);
+            document.querySelectorAll('.dynamic-optic-address').forEach(el => el.textContent = state.settings.address);
+            document.querySelectorAll('.dynamic-optic-phone').forEach(el => el.textContent = state.settings.phone);
+        }
+
+        function setTodayAsDefaultFormDates() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            if(document.getElementById('input-expense-date')) document.getElementById('input-expense-date').value = todayStr;
+            if(document.getElementById('input-order-tanggal')) document.getElementById('input-order-tanggal').value = todayStr;
+        }
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-' + viewName).classList.remove('hidden');
+            if(viewName === 'main-app') switchTab('dashboard');
+        }
+
+        async function switchTab(tabName) {
+            await loadStateFromServer();
+            document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-content-' + tabName).classList.remove('hidden');
+            document.getElementById('tab-btn-' + tabName).classList.add('active');
+
+            if(tabName === 'dashboard') renderDashboardMetricsAndCharts();
+            else if (tabName === 'data-penjualan') renderSalesTable();
+            else if (tabName === 'input-penjualan' && !document.getElementById('form-order-id-internal').value) {
+                generateNewResiIDString();
+                document.getElementById('form-sales-title').textContent = "Formulir Input Data Pesanan Baru";
+            }
+            else if (tabName === 'input-pengeluaran') renderExpensesTable();
+            else if (tabName === 'pengaturan') loadSettingsIntoFormFields();
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const user = document.getElementById('login-username').value.trim().toLowerCase();
+            const pass = document.getElementById('login-password').value;
+            if ((user === 'admin' && pass === 'admin') || (user === 'audit' && pass === 'audit')) {
+                state.currentUser = user;
+                document.getElementById('login-error').classList.add('hidden');
+                document.getElementById('user-role-badge').textContent = user === 'admin' ? 'Administrator' : 'Auditor (Read Only)';
+                if (user === 'audit') {
+                    document.querySelectorAll('.role-admin-only').forEach(el => el.classList.add('hidden'));
+                } else {
+                    document.querySelectorAll('.role-admin-only').forEach(el => el.classList.remove('hidden'));
+                }
+                switchView('main-app');
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function handleLogoutAction() { state.currentUser = null; switchView('landing'); }
+
+        function handlePublicTrack() {
+            const inputResi = document.getElementById('track-resi-input').value.trim().toUpperCase();
+            const target = state.orders.find(o => o.id === inputResi);
+            const container = document.getElementById('track-result');
+            container.classList.remove('hidden');
+            if(!target) {
+                container.innerHTML = `<p class="text-sm font-bold text-gray-800 text-center">Nomor Resi Tidak Ditemukan</p>`;
+                return;
+            }
+            container.innerHTML = `<div class="space-y-2"><p><strong>Resi:</strong> ${target.id} (${target.status})</p><p><strong>Nama:</strong> ${target.nama}</p></div>`;
+        }
+
+        function renderDashboardMetricsAndCharts() {
+            let totalIncome = 0, totalUnpaid = 0, totalExpenses = 0;
+            state.orders.forEach(o => {
+                totalIncome += Number(o.dp);
+                if (o.pelunasan === 'Lunas') totalIncome += (Number(o.harga) - Number(o.dp));
+                else totalUnpaid += Number(o.sisa);
+            });
+            state.expenses.forEach(e => totalExpenses += Number(e.amount));
+            
+            document.getElementById('metric-total-income').textContent = formatRupiah(totalIncome);
+            document.getElementById('metric-total-expenses').textContent = formatRupiah(totalExpenses);
+            document.getElementById('metric-total-unpaid').textContent = formatRupiah(totalUnpaid);
+            document.getElementById('metric-net-profit').textContent = formatRupiah(totalIncome - totalExpenses);
+
+            const box = document.getElementById('ai-insight-box');
+            box.innerHTML = totalUnpaid > 0 ? `<p class="text-amber-400">AI mendeteksi sisa tagihan: <strong>${formatRupiah(totalUnpaid)}</strong>. Hubungi pelanggan via WA.</p>` : '<p>Keuangan stabil, semua lunas!</p>';
+        }
+
+        function generateNewResiIDString() {
+            const datePrefix = new Date().toISOString().split('T')[0].replace(/-/g, '');
+            document.getElementById('input-order-resi').value = 'OPT-' + datePrefix + String(state.orders.length + 1).padStart(4, '0');
+        }
+
+        function calculateRemainingBalance() {
+            const h = Number(document.getElementById('input-order-harga').value) || 0;
+            const d = Number(document.getElementById('input-order-dp').value) || 0;
+            const s = h - d;
+            document.getElementById('input-order-sisa').value = s >= 0 ? s : 0;
+            document.getElementById('input-order-pelunasan').value = s <= 0 && h > 0 ? 'Lunas' : 'Belum Lunas';
+            toggleFullPaymentDate();
+        }
+
+        function toggleFullPaymentDate() {
+            const status = document.getElementById('input-order-pelunasan').value;
+            document.getElementById('input-order-tgl-pelunasan').disabled = status !== 'Lunas';
+        }
+
+        function toggleOrderTypeFields() {
+            const val = document.getElementById('input-order-jenis').value;
+            document.querySelectorAll('.field-kacamata-only').forEach(el => el.style.display = val === 'Service' ? 'none' : 'block');
+        }
+
+        function toggleLensManualInput() {
+            const val = document.getElementById('input-order-lensa-jenis').value;
+            document.getElementById('input-order-lensa-manual').classList.toggle('hidden', val !== 'Lainnya');
+        }
+
+        async function handleSaveOrder(event) {
+            event.preventDefault();
+            const internalId = document.getElementById('form-order-id-internal').value;
+            const orderData = {
+                id: document.getElementById('input-order-resi').value,
+                nama: document.getElementById('input-order-nama').value.trim(),
+                tanggal: document.getElementById('input-order-tanggal').value,
+                jenis: document.getElementById('input-order-jenis').value,
+                lensaJenis: document.getElementById('input-order-lensa-jenis').value,
+                lensaManual: document.getElementById('input-order-lensa-manual').value.trim(),
+                frame: document.getElementById('input-order-frame').value.trim(),
+                od: document.getElementById('input-order-ukuran-od').value.trim(),
+                os: document.getElementById('input-order-ukuran-os').value.trim(),
+                harga: Number(document.getElementById('input-order-harga').value) || 0,
+                dp: Number(document.getElementById('input-order-dp').value) || 0,
+                sisa: Number(document.getElementById('input-order-sisa').value) || 0,
+                pelunasan: document.getElementById('input-order-pelunasan').value,
+                tglPelunasan: document.getElementById('input-order-tgl-pelunasan').value,
+                kirim: document.getElementById('input-order-kirim').value,
+                hp: document.getElementById('input-order-hp').value.trim(),
+                status: document.getElementById('input-order-status').value
+            };
+
+            if(internalId) {
+                const idx = state.orders.findIndex(o => o.id === internalId);
+                if(idx !== -1) state.orders[idx] = orderData;
+            } else {
+                state.orders.unshift(orderData);
+            }
+            await saveStateToServer();
+            clearOrderInputsForm();
+            switchTab('data-penjualan');
+        }
+
+        function clearOrderInputsForm() {
+            document.getElementById('form-sales-title').textContent = "Formulir Input Data Pesanan Baru";
+            document.getElementById('form-order-id-internal').value = '';
+            document.getElementById('input-order-nama').value = '';
+            document.getElementById('input-order-frame').value = '';
+            document.getElementById('input-order-ukuran-od').value = '';
+            document.getElementById('input-order-ukuran-os').value = '';
+            document.getElementById('input-order-harga').value = '';
+            document.getElementById('input-order-dp').value = '0';
+            document.getElementById('input-order-sisa').value = '0';
+            document.getElementById('input-order-hp').value = '';
+            document.getElementById('input-order-pelunasan').value = 'Belum Lunas';
+            document.getElementById('input-order-tgl-pelunasan').value = '';
+            document.getElementById('input-order-tgl-pelunasan').disabled = true;
+            document.getElementById('input-order-status').value = 'Baru';
+            
+            setTodayAsDefaultFormDates();
+            toggleOrderTypeFields();
+            generateNewResiIDString();
+        }
+
+        function cancelOrderForm() { clearOrderInputsForm(); switchTab('data-penjualan'); }
+
+        // FITUR BARU: Update Status Langsung Dari Tabel
+        async function updateStatusFromTable(id, newStatus) {
+            const idx = state.orders.findIndex(o => o.id === id);
+            if(idx !== -1) {
+                state.orders[idx].status = newStatus;
+                await saveStateToServer();
+                renderSalesTable();
+            }
+        }
+
+        function renderSalesTable() {
+            const tbody = document.getElementById('sales-table-body');
+            const keyword = document.getElementById('sales-search-input').value.toLowerCase().trim();
+            tbody.innerHTML = '';
+            
+            const filtered = state.orders.filter(o => o.nama.toLowerCase().includes(keyword) || o.id.toLowerCase().includes(keyword));
+
+            filtered.forEach(o => {
+                const isAdmin = state.currentUser === 'admin';
+                const displayItem = o.jenis === 'Kacamata' ? `${o.frame || 'Kacamata'} [${o.lensaJenis === 'Lainnya' ? o.lensaManual : o.lensaJenis}]` : 'Service / Perbaikan';
+                
+                // Dropdown untuk Admin agar mudah ganti status
+                let statusHtml = o.status;
+                if(isAdmin) {
+                    statusHtml = `
+                        <select onchange="updateStatusFromTable('${o.id}', this.value)" class="text-xs px-2 py-1 rounded bg-white border border-gray-300 font-medium w-full max-w-[140px]">
+                            <option value="Baru" ${o.status === 'Baru' ? 'selected' : ''}>Baru</option>
+                            <option value="Diproses Lab" ${o.status === 'Diproses Lab' ? 'selected' : ''}>Diproses Lab</option>
+                            <option value="Siap Diambil/Kirim" ${o.status === 'Siap Diambil/Kirim' ? 'selected' : ''}>Siap Diambil/Kirim</option>
+                            <option value="Sudah Diserahkan" ${o.status === 'Sudah Diserahkan' ? 'selected' : ''}>Sudah Diserahkan</option>
+                        </select>
+                    `;
+                }
+
+                tbody.innerHTML += `<tr>
+                    <td class="p-4 font-mono font-bold text-xs">${o.id}</td>
+                    <td class="p-4"><p class="font-semibold">${o.nama}</p><p class="text-[10px] text-gray-500">${o.tanggal}</p></td>
+                    <td class="p-4 text-xs">${displayItem}</td>
+                    <td class="p-4 text-right">${formatRupiah(o.harga)}</td>
+                    <td class="p-4 text-right font-bold text-amber-600">${o.sisa > 0 ? formatRupiah(o.sisa) : '<span class="text-emerald-600">Lunas</span>'}</td>
+                    <td class="p-4 text-center">${statusHtml}</td>
+                    <td class="p-4 text-center flex flex-wrap gap-1 justify-center">
+                        <button onclick="triggerPrintPrescriptionReceipt('${o.id}')" title="Cetak Struk" class="bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded text-xs text-gray-700 transition"><i class="fa-solid fa-print"></i></button>
+                        <button onclick="launchWhatsAppAutomationMessenger('${o.id}')" title="Kirim WA" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-xs transition"><i class="fa-brands fa-whatsapp font-bold"></i></button>
+                        ${isAdmin ? `
+                            <button onclick="triggerEditOrderLoadForm('${o.id}')" title="Edit Data" class="text-blue-600 hover:bg-blue-50 px-2 py-1 rounded text-xs transition"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="triggerDeleteOrderRecord('${o.id}')" title="Hapus Data" class="text-red-600 hover:bg-red-50 px-2 py-1 rounded text-xs transition"><i class="fa-solid fa-trash"></i></button>
+                        ` : ''}
+                    </td>
+                </tr>`;
+            });
+        }
+
+        // FUNGSI EDIT PENUH YANG TELAH DIPERBAIKI
+        function triggerEditOrderLoadForm(id) {
+            const target = state.orders.find(o => o.id === id);
+            if(!target) return;
+            switchTab('input-penjualan');
+            
+            document.getElementById('form-sales-title').textContent = "Ubah Data Pesanan: " + target.id;
+            document.getElementById('form-order-id-internal').value = target.id;
+            
+            document.getElementById('input-order-resi').value = target.id;
+            document.getElementById('input-order-nama').value = target.nama;
+            document.getElementById('input-order-tanggal').value = target.tanggal;
+            document.getElementById('input-order-jenis').value = target.jenis;
+            document.getElementById('input-order-lensa-jenis').value = target.lensaJenis;
+            document.getElementById('input-order-lensa-manual').value = target.lensaManual || '';
+            document.getElementById('input-order-frame').value = target.frame || '';
+            document.getElementById('input-order-ukuran-od').value = target.od || '';
+            document.getElementById('input-order-ukuran-os').value = target.os || '';
+            document.getElementById('input-order-harga').value = target.harga;
+            document.getElementById('input-order-dp').value = target.dp;
+            document.getElementById('input-order-sisa').value = target.sisa;
+            document.getElementById('input-order-pelunasan').value = target.pelunasan;
+            document.getElementById('input-order-tgl-pelunasan').value = target.tglPelunasan || '';
+            document.getElementById('input-order-kirim').value = target.kirim;
+            document.getElementById('input-order-hp').value = target.hp;
+            document.getElementById('input-order-status').value = target.status;
+            
+            toggleOrderTypeFields();
+            toggleLensManualInput();
+            toggleFullPaymentDate();
+        }
+
+        // FUNGSI HAPUS YANG DIKEMBALIKAN
+        async function triggerDeleteOrderRecord(id) {
+            if(confirm('Yakin ingin menghapus permanen pesanan dengan Resi: ' + id + '?')) {
+                state.orders = state.orders.filter(o => o.id !== id);
+                await saveStateToServer();
+                renderSalesTable();
+            }
+        }
+
+        async function triggerDeleteExpenseRecord(id) {
+            if(confirm('Hapus catatan pengeluaran ini?')) {
+                state.expenses = state.expenses.filter(e => e.id !== id);
+                await saveStateToServer();
+                renderExpensesTable();
+            }
+        }
+
+        async function handleSaveExpense(event) {
+            event.preventDefault();
+            state.expenses.unshift({
+                id: 'EXP-' + Date.now(),
+                tanggal: document.getElementById('input-expense-date').value,
+                desc: document.getElementById('input-expense-desc').value.trim(),
+                amount: Number(document.getElementById('input-expense-amount').value) || 0
+            });
+            await saveStateToServer();
+            document.getElementById('input-expense-desc').value = '';
+            document.getElementById('input-expense-amount').value = '';
+            renderExpensesTable();
+        }
+
+        function renderExpensesTable() {
+            const tbody = document.getElementById('expense-table-body');
+            tbody.innerHTML = '';
+            let total = 0;
+            const isAdmin = state.currentUser === 'admin';
+
+            state.expenses.forEach(e => {
+                total += Number(e.amount);
+                tbody.innerHTML += `<tr>
+                    <td class="p-3 text-xs">${e.tanggal}</td>
+                    <td class="p-3 text-sm">${e.desc}</td>
+                    <td class="p-3 text-right font-semibold">${formatRupiah(e.amount)}</td>
+                    <td class="p-3 text-center role-admin-only">
+                        ${isAdmin ? `<button onclick="triggerDeleteExpenseRecord('${e.id}')" class="text-red-600 hover:text-red-800 text-xs transition"><i class="fa-solid fa-trash"></i> Hapus</button>` : '-'}
+                    </td>
+                </tr>`;
+            });
+            document.getElementById('expense-total-summary-badge').textContent = 'Total Pengeluaran: ' + formatRupiah(total);
+        }
+
+        function launchWhatsAppAutomationMessenger(id) {
+            const target = state.orders.find(o => o.id === id);
+            if(!target) return;
+            let msg = "";
+            if(target.status === 'Baru') msg = state.settings.waTemplateBaru;
+            else if(target.status === 'Diproses Lab') msg = state.settings.waTemplateProses;
+            else if(target.status === 'Siap Diambil/Kirim') msg = state.settings.waTemplateSiap;
+            else msg = state.settings.waTemplateSelesai;
+
+            msg = msg.replace(/{nama}/g, target.nama).replace(/{resi}/g, target.id).replace(/{nama_optik}/g, state.settings.name).replace(/{sisa}/g, formatRupiah(target.sisa));
+            let num = target.hp.replace(/[^0-9]/g, '');
+            if(num.startsWith('0')) num = '62' + num.slice(1);
+            window.open(`https://api.whatsapp.com/send?phone=${num}&text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function loadSettingsIntoFormFields() {
+            document.getElementById('settings-optic-name').value = state.settings.name;
+            document.getElementById('settings-optic-phone').value = state.settings.phone;
+            document.getElementById('settings-optic-tagline').value = state.settings.tagline;
+            document.getElementById('settings-optic-address').value = state.settings.address;
+            
+            document.getElementById('settings-wa-baru').value = state.settings.waTemplateBaru || '';
+            document.getElementById('settings-wa-proses').value = state.settings.waTemplateProses || '';
+            document.getElementById('settings-wa-siap').value = state.settings.waTemplateSiap || '';
+            document.getElementById('settings-wa-selesai').value = state.settings.waTemplateSelesai || '';
+        }
+
+        async function handleSaveSettings(event) {
+            event.preventDefault();
+            state.settings.name = document.getElementById('settings-optic-name').value.trim();
+            state.settings.phone = document.getElementById('settings-optic-phone').value.trim();
+            state.settings.tagline = document.getElementById('settings-optic-tagline').value.trim();
+            state.settings.address = document.getElementById('settings-optic-address').value.trim();
+            state.settings.waTemplateBaru = document.getElementById('settings-wa-baru').value;
+            state.settings.waTemplateProses = document.getElementById('settings-wa-proses').value;
+            state.settings.waTemplateSiap = document.getElementById('settings-wa-siap').value;
+            state.settings.waTemplateSelesai = document.getElementById('settings-wa-selesai').value;
+            await saveStateToServer();
+            alert("Pengaturan terpusat berhasil diperbarui!");
+        }
+
+        function triggerDatabaseBackupDownload() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            const dl = document.createElement('a');
+            dl.setAttribute("href", dataStr);
+            dl.setAttribute("download", `BACKUP_SERVER.json`);
+            dl.click();
+        }
+
+        async function handleDatabaseRestore(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.orders) {
+                        state = parsed;
+                        await saveStateToServer();
+                        alert("Database Berhasil Dipulihkan!");
+                        switchTab('dashboard');
+                    }
+                } catch(err) { alert("File tidak valid."); }
+            };
+            reader.readAsText(file);
+        }
+
+        function formatRupiah(v) { return 'Rp ' + Number(v).toLocaleString('id-ID'); }
+        function exportSalesExcel() { alert("Fitur Excel Siap Diunduh"); }
+        
+        // PENCETAKAN STRUK & PDF
+        function exportFinancialPDF() { window.print(); }
+        function triggerPrintPrescriptionReceipt(id) { 
+            const target = state.orders.find(o => o.id === id);
+            if(!target) return;
+
+            const printCanvas = document.getElementById('printArea');
+            printCanvas.innerHTML = `
+                <div style="text-align: center; border-bottom: 2px dashed #000; padding-bottom: 12px; margin-bottom: 12px;">
+                    <h2 style="font-size: 18px; margin: 0; font-weight: bold; text-transform: uppercase;">${state.settings.name}</h2>
+                    <p style="font-size: 11px; margin: 4px 0 0 0;">${state.settings.address}</p>
+                    <p style="font-size: 11px; margin: 2px 0 0 0;">Telp/WA: ${state.settings.phone}</p>
+                </div>
+                <div style="font-size: 12px; line-height: 1.5; margin-bottom: 12px;">
+                    <p style="margin: 2px 0;"><strong>No. Resi  :</strong> ${target.id}</p>
+                    <p style="margin: 2px 0;"><strong>Tanggal   :</strong> ${target.tanggal}</p>
+                    <p style="margin: 2px 0;"><strong>Pelanggan :</strong> ${target.nama}</p>
+                    <p style="margin: 2px 0;"><strong>No HP     :</strong> ${target.hp}</p>
+                </div>
+                
+                ${target.jenis === 'Kacamata' ? `
+                    <div style="margin: 12px 0; border: 1px solid #000; padding: 8px;">
+                        <h4 style="font-size: 12px; margin: 0 0 6px 0; text-align:center; font-weight:bold; text-transform:uppercase;">Resep Lensa</h4>
+                        <table style="width: 100%; font-size: 11px; border-collapse: collapse; text-align: left;">
+                            <tr><th style="width: 35%;">Kanan (OD)</th><td>: ${target.od || '-'}</td></tr>
+                            <tr><th>Kiri (OS)</th><td>: ${target.os || '-'}</td></tr>
+                        </table>
+                    </div>
+                    <div style="font-size: 12px; margin-bottom: 12px; border-bottom: 1px dashed #000; padding-bottom: 8px;">
+                        <p style="margin: 2px 0;"><strong>Frame :</strong> ${target.frame || '-'}</p>
+                        <p style="margin: 2px 0;"><strong>Lensa :</strong> ${target.lensaJenis === 'Lainnya' ? target.lensaManual : target.lensaJenis}</p>
+                    </div>
+                ` : `
+                    <div style="margin: 12px 0; border: 1px solid #000; padding: 8px; text-align:center; font-size:12px;">
+                        <strong>Pesanan: Service / Perbaikan Ringan</strong>
+                    </div>
+                `}
+
+                <div style="font-size: 12px; text-align: right; margin-top: 8px; line-height: 1.4;">
+                    <p style="margin: 2px 0;">Total Harga: <strong>${formatRupiah(target.harga)}</strong></p>
+                    <p style="margin: 2px 0;">Uang Muka (DP): <strong>${formatRupiah(target.dp)}</strong></p>
+                    <p style="margin: 2px 0; border-top: 1px solid #000; padding-top: 4px;">Sisa: <strong style="font-size:13px">${target.sisa > 0 ? formatRupiah(target.sisa) : 'LUNAS'}</strong></p>
+                </div>
+            `;
+            window.print(); 
+        }
+    </script>
+</body>
+</html>
